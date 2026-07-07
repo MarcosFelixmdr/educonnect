@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="EduConnect — Plataforma que conecta educadores e aprendizes adultos, democratizando o acesso à educação de qualidade. Alinhado à ODS 4 da ONU." />
+    <meta name="keywords" content="educação, ODS 4, qualificação profissional, cursos, aprendizes adultos, educadores, Recode Pro" />
+    <meta name="author" content="EduConnect" />
+    <meta name="theme-color" content="#060b18" />
+    <title>EduConnect — Educação de Qualidade para Todos | ODS 4</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    
+    <!-- VLibras Widget Integration -->
+    <div vw class="enabled">
+      <div vw-access-button class="active"></div>
+      <div vw-plugin-wrapper>
+        <div class="vw-plugin-top"></div>
+      </div>
+    </div>
+    <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+    <script>
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    </script>
+
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -31,8 +31,7 @@
 .perfil-avatar-wrapper {
   position: relative;
   width: 100px;
-  height: 100px;
-  margin: 0 auto 1.5rem;
+  margin: 0 auto 1.75rem;
 }
 
 .perfil-avatar-placeholder,
@@ -70,6 +69,26 @@
 }
 
 .perfil-photo-label:hover {
+  text-decoration: underline;
+  opacity: 0.9;
+}
+
+.perfil-photo-remove {
+  background: none;
+  border: none;
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-danger);
+  cursor: pointer;
+  transition: var(--transition-fast);
+  padding: 0;
+  text-align: center;
+}
+
+.perfil-photo-remove:hover {
   text-decoration: underline;
   opacity: 0.9;
 }

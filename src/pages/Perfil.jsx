@@ -64,7 +64,7 @@ export default function Perfil() {
       };
 
       const res = await updateUsuario(user.id, payload);
-      const updated = { ...user, ...res.data };
+      const updated = { ...user, ...res.data, foto: res.data.foto || '' };
       localStorage.setItem('user', JSON.stringify(updated));
       window.dispatchEvent(new Event('authChange'));
       setUser(updated);
@@ -97,6 +97,15 @@ export default function Perfil() {
             <label htmlFor="foto-upload" className="perfil-photo-label">
               📷 Alterar Foto
             </label>
+            {form.foto && (
+              <button
+                type="button"
+                className="perfil-photo-remove"
+                onClick={() => setForm(prev => ({ ...prev, foto: '' }))}
+              >
+                ❌ Remover Foto
+              </button>
+            )}
             <input
               id="foto-upload"
               type="file"

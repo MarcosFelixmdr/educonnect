@@ -1,6 +1,4 @@
-/* =========================================
-   CursoDetalhe Page
-   ========================================= */
+
 .cd-page {
   min-height: calc(100vh - 64px);
   padding: 2.5rem 1rem;
@@ -15,7 +13,7 @@
   gap: 1.75rem;
 }
 
-/* ---- Back link ---- */
+
 .cd-back {
   display: inline-flex;
   align-items: center;
@@ -32,7 +30,7 @@
   color: var(--color-primary);
 }
 
-/* ---- Hero Banner ---- */
+
 .cd-hero {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -90,7 +88,7 @@
   margin-bottom: 1.5rem;
 }
 
-/* ---- CTA ---- */
+
 .cd-cta {
   margin-top: 1.5rem;
   padding-top: 1.5rem;
@@ -133,7 +131,7 @@
   color: var(--color-danger);
 }
 
-/* ---- Info Grid ---- */
+
 .cd-info-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -178,7 +176,7 @@
   color: var(--text-primary);
 }
 
-/* ---- Loading / Error ---- */
+
 .cd-loading,
 .cd-error {
   display: flex;
@@ -205,7 +203,7 @@
   font-weight: 700;
 }
 
-/* ---- Responsive ---- */
+
 @media (max-width: 600px) {
   .cd-info-grid {
     grid-template-columns: 1fr;
@@ -216,7 +214,7 @@
   }
 }
 
-/* ========= Conteúdo do Curso Styles ========= */
+
 .cd-content-section {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -328,10 +326,10 @@
   font-size: 0.85rem;
 }
 
-/* Video Player Styles */
+
 .cd-video-wrapper {
   position: relative;
-  padding-bottom: 56.25%; /* 16:9 ratio */
+  padding-bottom: 56.25%; 
   height: 0;
   overflow: hidden;
   margin-top: 1.2rem;
@@ -363,7 +361,7 @@
   word-break: break-all;
 }
 
-/* Progress Card Styles */
+
 .cd-progress-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -430,7 +428,7 @@
   box-shadow: 0 6px 15px rgba(16, 185, 129, 0.35);
 }
 
-/* Custom Checkbox Styles for Content Items */
+
 .cd-content-checkbox {
   position: relative;
   width: 32px;
@@ -484,7 +482,7 @@
   transform: rotate(45deg);
 }
 
-/* Certificate Styles */
+
 .certificate-print-area {
   padding: 1.5rem;
   background: #fcfcfc;
@@ -587,7 +585,7 @@
   opacity: 0.85;
 }
 
-/* Printing Rules */
+
 @media print {
   body * {
     visibility: hidden;
@@ -632,7 +630,7 @@
   }
 }
 
-/* Reviews and Comments Styles */
+
 .cd-reviews-section {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -739,7 +737,7 @@
   display: block;
 }
 
-/* Students Section Styles */
+
 .cd-students-section {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -818,7 +816,7 @@
   gap: 1rem;
 }
 
-/* Content Locked Styling */
+
 .cd-content-locked {
   display: flex;
   flex-direction: column;
@@ -860,7 +858,7 @@
   margin-bottom: 0.5rem;
 }
 
-/* ==================== QUIZ / PROVA SECTION ==================== */
+
 .cd-quiz-section {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -879,7 +877,7 @@
   margin-bottom: 1.5rem;
 }
 
-/* Educator Quiz Builder */
+
 .cd-quiz-builder {
   display: flex;
   flex-direction: column;
@@ -958,7 +956,7 @@
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
-/* Student Quiz View */
+
 .cd-quiz-student-view {
   padding: 0.5rem 0;
 }
@@ -992,7 +990,7 @@
   line-height: 1.6;
 }
 
-/* Quiz Result */
+
 .cd-quiz-result {
   text-align: center;
   padding: 2.5rem 1.5rem;
@@ -1034,7 +1032,7 @@
   line-height: 1.5;
 }
 
-/* Quiz Form (Student Taking Quiz) */
+
 .cd-quiz-form {
   display: flex;
   flex-direction: column;
@@ -1119,6 +1117,142 @@
   background: var(--color-primary);
   color: #fff;
 }
+
+
+.cd-student-progress-container {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.cd-student-progress-bar-wrapper {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+  height: 6px;
+  width: 180px;
+  overflow: hidden;
+}
+
+.cd-student-progress-bar {
+  background: var(--gradient-primary);
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.cd-student-progress-text {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+
+.cd-material-attachment {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  background: rgba(6, 182, 212, 0.06);
+  border: 1px solid rgba(6, 182, 212, 0.18);
+  border-radius: 6px;
+  padding: 0.45rem 0.75rem;
+  width: fit-content;
+}
+
+.cd-material-icon {
+  font-size: 0.9rem;
+}
+
+.cd-material-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.cd-material-link {
+  font-size: 0.82rem;
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: 600;
+  transition: var(--transition-fast);
+}
+
+.cd-material-link:hover {
+  text-decoration: underline;
+  color: var(--color-primary-light, #22d3ee);
+}
+
+
+@media (max-width: 640px) {
+  .cd-page {
+    padding: 1rem 0.75rem;
+  }
+
+  .cd-hero {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .cd-title {
+    font-size: 1.4rem;
+  }
+
+  .cd-info-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .cd-info-card {
+    padding: 0.75rem;
+  }
+
+  .cd-info-icon {
+    font-size: 1.5rem;
+  }
+
+  .cd-content-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .cd-students-list .cd-student-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .cd-quiz-student-question {
+    padding: 0.75rem;
+  }
+
+  .cd-quiz-sq-options {
+    gap: 0.5rem;
+  }
+
+  .cd-quiz-option-label {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.84rem;
+  }
+
+  .cd-video-wrapper iframe {
+    height: 200px;
+  }
+
+  .certificate-inner {
+    padding: 1.5rem 1rem;
+  }
+
+  .certificate-title {
+    font-size: 1.4rem;
+  }
+
+  .certificate-student-name {
+    font-size: 1.3rem;
+  }
+}
+
 
 
 

@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useNotificacoes } from '../hooks/useNotificacoes';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -7,6 +8,11 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
   const [user, setUser] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
+
+  const { notificacoes, total, limpar } = useNotificacoes();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -24,6 +30,17 @@ export default function Navbar() {
     return () => window.removeEventListener('authChange', handleAuth);
   }, []);
 
+  
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
@@ -33,6 +50,14 @@ export default function Navbar() {
     window.dispatchEvent(new Event('authChange'));
     closeMenu();
     navigate('/');
+  };
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    navigate(`/cursos?q=${encodeURIComponent(searchQuery.trim())}`);
+    setSearchQuery('');
+    closeMenu();
   };
 
   const closeMenu = () => setMenuOpen(false);
@@ -84,6 +109,66 @@ export default function Navbar() {
         </ul>
 
         <div className="navbar-right">
+          <form onSubmit={handleSearchSubmit} className="navbar-search-form">
+            <input
+              type="text"
+              placeholder="Buscar cursos..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="navbar-search-input"
+            />
+            <button type="submit" className="navbar-search-btn" title="Buscar">🔍</button>
+          </form>
+
+          {}
+          {user && (
+            <div className="navbar-notif-wrapper" ref={notifRef}>
+              <button
+                className="navbar-notif-btn"
+                onClick={() => setNotifOpen((o) => !o)}
+                title="Notificações"
+                aria-label="Notificações"
+              >
+                🔔
+                {total > 0 && <span className="navbar-notif-badge">{total}</span>}
+              </button>
+
+              {notifOpen && (
+                <div className="navbar-notif-panel">
+                  <div className="navbar-notif-header">
+                    <span>🔔 Notificações</span>
+                    {total > 0 && (
+                      <button className="navbar-notif-clear" onClick={limpar}>Limpar</button>
+                    )}
+                  </div>
+                  {notificacoes.length === 0 ? (
+                    <p className="navbar-notif-empty">Nenhuma notificação no momento.</p>
+                  ) : (
+                    <ul className="navbar-notif-list">
+                      {notificacoes.map((n) => (
+                        <li key={n.id} className={`navbar-notif-item navbar-notif-${n.tipo}`}>
+                          <span className="navbar-notif-icon">{n.icone}</span>
+                          <div>
+                            <p className="navbar-notif-title">{n.titulo}</p>
+                            <p className="navbar-notif-msg">{n.mensagem}</p>
+                            {n.link && (
+                              <button
+                                className="navbar-notif-link"
+                                onClick={() => { navigate(n.link); setNotifOpen(false); }}
+                              >
+                                Ver mais →
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <button className="theme-toggle-btn" onClick={toggleTheme} title="Alternar Modo Escuro/Claro">
             {theme === 'dark' ? '☀️' : '🌙'}
           </button>
@@ -111,3 +196,4 @@ export default function Navbar() {
     </nav>
   );
 }
+

@@ -1,4 +1,4 @@
-/* ==================== SOBRE — HERO ==================== */
+
 .sobre-page {
   animation: pageIn 0.4s ease;
 }
@@ -89,7 +89,7 @@
   color: var(--text-primary);
 }
 
-/* ==================== SECTIONS ==================== */
+
 .sobre-section {
   padding: 4.5rem 0;
 }
@@ -132,7 +132,7 @@
   line-height: 1.65;
 }
 
-/* ==================== GRIDS ==================== */
+
 .sobre-grid {
   display: grid;
   gap: 1.25rem;
@@ -146,7 +146,7 @@
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
-/* ==================== CARDS — PROBLEMA ==================== */
+
 .sobre-card {
   background: var(--gradient-card);
   border: 1px solid var(--border-subtle);
@@ -197,7 +197,7 @@
   line-height: 1.65;
 }
 
-/* ==================== ODS ==================== */
+
 .sobre-ods-header {
   display: flex;
   align-items: center;
@@ -269,7 +269,7 @@
   line-height: 1.55;
 }
 
-/* ==================== PÚBLICO-ALVO ==================== */
+
 .sobre-publico-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -332,7 +332,7 @@
   top: 2px;
 }
 
-/* ==================== IMPACTO ==================== */
+
 .sobre-impacto-card {
   background: var(--bg-glass);
   border: 1px solid var(--border-subtle);
@@ -368,7 +368,7 @@
   line-height: 1.55;
 }
 
-/* ==================== TECH ==================== */
+
 .sobre-tech-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -425,7 +425,7 @@
   line-height: 1.55;
 }
 
-/* ==================== RESPONSIVE ==================== */
+
 @media (max-width: 768px) {
   .sobre-ods-header {
     flex-direction: column;

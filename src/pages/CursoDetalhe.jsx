@@ -8,6 +8,7 @@ import { getAvaliacoes, createAvaliacao } from '../api/avaliacoesApi';
 import { getProvaByCurso, createProva, getQuestoesByProva, createQuestao, updateQuestao, deleteQuestao, getResultado, submeterRespostas } from '../api/provasApi';
 import Modal from '../components/Modal';
 import Button from '../components/Button';
+import { gerarCertificadoPDF } from '../utils/certificadoUtils';
 import './CursoDetalhe.css';
 
 const nivelLabels = {
@@ -44,7 +45,7 @@ const getYouTubeEmbedUrl = (url) => {
   return null;
 };
 
-const emptyConteudoForm = { titulo: '', descricao: '', videoUrl: '', ordem: 0 };
+const emptyConteudoForm = { titulo: '', descricao: '', videoUrl: '', materialUrl: '', ordem: 0 };
 
 export default function CursoDetalhe() {
   const { id } = useParams();
@@ -57,13 +58,13 @@ export default function CursoDetalhe() {
   const [progresso, setProgresso] = useState([]);
   const [cursoMatriculas, setCursoMatriculas] = useState([]);
   
-  // Avaliações
+  
   const [avaliacoes, setAvaliacoes] = useState([]);
   const [ratingForm, setRatingForm] = useState({ nota: 5, comentario: '' });
   const [submittingRating, setSubmittingRating] = useState(false);
   const [certificateOpen, setCertificateOpen] = useState(false);
 
-  // Conteúdo
+  
   const [conteudos, setConteudos] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
@@ -71,9 +72,10 @@ export default function CursoDetalhe() {
   const [submitting, setSubmitting] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
 
-  // Prova / Quiz
+  
   const [prova, setProva] = useState(null);
   const [questoes, setQuestoes] = useState([]);
+  const [shuffledQuestoes, setShuffledQuestoes] = useState([]);
   const [quizResultado, setQuizResultado] = useState(null);
   const [quizAprovado, setQuizAprovado] = useState(false);
   const [quizModalOpen, setQuizModalOpen] = useState(false);
@@ -84,6 +86,8 @@ export default function CursoDetalhe() {
   const [questaoForm, setQuestaoForm] = useState({ enunciado: '', opcaoA: '', opcaoB: '', opcaoC: '', opcaoD: '', respostaCorreta: 'A' });
   const [provaForm, setProvaForm] = useState({ titulo: '' });
   const [submittingQuestao, setSubmittingQuestao] = useState(false);
+
+  const [alunosProgresso, setAlunosProgresso] = useState({});
 
   const loggedUser = getLoggedUser();
   const isAprendiz = loggedUser?.tipo === 'APRENDIZ';
@@ -99,26 +103,30 @@ export default function CursoDetalhe() {
       const res = await getCursoById(id);
       setCurso(res.data);
 
-      // Load conteúdos
+      let loadedConteudos = [];
+      
       try {
         const cRes = await getConteudosByCurso(id);
-        setConteudos(cRes.data);
+        loadedConteudos = cRes.data || [];
+        setConteudos(loadedConteudos);
       } catch { setConteudos([]); }
 
-      // Load avaliações
+      
       try {
         const aRes = await getAvaliacoes(res.data.id);
         setAvaliacoes(aRes.data || []);
       } catch { setAvaliacoes([]); }
 
-      // Load prova do curso
+      let loadedProva = null;
+      
       try {
         const pRes = await getProvaByCurso(res.data.id);
-        setProva(pRes.data);
+        loadedProva = pRes.data;
+        setProva(loadedProva);
         const qRes = await getQuestoesByProva(pRes.data.id);
         setQuestoes(qRes.data || []);
 
-        // Load resultado do aluno se for APRENDIZ
+        
         if (loggedUser?.tipo === 'APRENDIZ') {
           try {
             const rRes = await getResultado(pRes.data.id, loggedUser.id);
@@ -128,16 +136,18 @@ export default function CursoDetalhe() {
         }
       } catch { setProva(null); setQuestoes([]); }
 
-      // Load matrículas se for admin ou educador
+      let loadedMatriculas = [];
+      
       if (loggedUser?.tipo === 'ADMIN' || loggedUser?.tipo === 'EDUCADOR') {
         try {
           const mRes = await getMatriculas();
-          const filtered = mRes.data.filter((m) => m.cursoId === res.data.id);
-          setCursoMatriculas(filtered);
+          loadedMatriculas = mRes.data.filter((m) => m.cursoId === res.data.id);
+          setCursoMatriculas(loadedMatriculas);
+          fetchAlunosProgresso(loadedMatriculas, loadedConteudos, loadedProva);
         } catch { setCursoMatriculas([]); }
       }
 
-      // Check enrollment for APRENDIZ
+      
       if (loggedUser?.tipo === 'APRENDIZ') {
         const mRes = await getMatriculas();
         const found = mRes.data.find(
@@ -155,6 +165,45 @@ export default function CursoDetalhe() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchAlunosProgresso = async (matriculasList, conteudosList, provaObj) => {
+    const progMap = {};
+    const contentIds = (conteudosList || []).map(c => c.id);
+    
+    await Promise.all(
+      matriculasList.map(async (m) => {
+        try {
+          const progRes = await getProgresso(m.aprendizId);
+          const completedAllIds = progRes.data || [];
+          const completedCourseIds = completedAllIds.filter(cid => contentIds.includes(cid));
+          
+          let quizNota = null;
+          let quizAprovado = false;
+          
+          if (provaObj) {
+            try {
+              const resRes = await getResultado(provaObj.id, m.aprendizId);
+              if (resRes.data) {
+                quizNota = resRes.data.acertos;
+                quizAprovado = resRes.data.aprovado;
+              }
+            } catch (err) {
+              
+            }
+          }
+          
+          progMap[m.aprendizId] = {
+            completedCount: completedCourseIds.length,
+            quizNota,
+            quizAprovado,
+          };
+        } catch (e) {
+          console.error("Erro ao obter progresso do aluno:", m.aprendizId, e);
+        }
+      })
+    );
+    setAlunosProgresso(progMap);
   };
 
   const handleToggleProgress = async (conteudoId, isChecked) => {
@@ -198,12 +247,29 @@ export default function CursoDetalhe() {
       const mRes = await getMatriculas();
       const filtered = mRes.data.filter((m) => m.cursoId === curso.id);
       setCursoMatriculas(filtered);
+      fetchAlunosProgresso(filtered, conteudos, prova);
     } catch {
       alert('Erro ao aprovar matrícula.');
     }
   };
 
   const canManageContent = curso && (isAdmin || (loggedUser?.tipo === 'EDUCADOR' && curso.educadorId === loggedUser?.id));
+
+  const handleStartQuiz = () => {
+    setQuizRespostas({});
+    const shuffledQ = [...questoes].sort(() => Math.random() - 0.5);
+    const prepared = shuffledQ.map((q) => {
+      const options = [
+        { letter: 'A', text: q.opcaoA },
+        { letter: 'B', text: q.opcaoB },
+        { letter: 'C', text: q.opcaoC },
+        { letter: 'D', text: q.opcaoD },
+      ].sort(() => Math.random() - 0.5);
+      return { ...q, shuffledOptions: options };
+    });
+    setShuffledQuestoes(prepared);
+    setQuizModalOpen(true);
+  };
 
   const handleEnroll = async () => {
     if (!loggedUser?.id) { navigate('/login'); return; }
@@ -218,7 +284,7 @@ export default function CursoDetalhe() {
     }
   };
 
-  // ---- Conteúdo CRUD ----
+  
   const openCreateConteudo = () => {
     setEditTarget(null);
     setConteudoForm({ ...emptyConteudoForm, ordem: conteudos.length + 1 });
@@ -227,7 +293,7 @@ export default function CursoDetalhe() {
 
   const openEditConteudo = (c) => {
     setEditTarget(c);
-    setConteudoForm({ titulo: c.titulo, descricao: c.descricao || '', videoUrl: c.videoUrl || '', ordem: c.ordem || 0 });
+    setConteudoForm({ titulo: c.titulo, descricao: c.descricao || '', videoUrl: c.videoUrl || '', materialUrl: c.materialUrl || '', ordem: c.ordem || 0 });
     setModalOpen(true);
   };
 
@@ -301,10 +367,10 @@ export default function CursoDetalhe() {
     <div className="cd-page">
       <div className="cd-container">
 
-        {/* Back link */}
+        {}
         <Link to="/cursos" className="cd-back">← Voltar para Cursos</Link>
 
-        {/* Hero Banner */}
+        {}
         <div className="cd-hero">
           <div className="cd-hero-meta">
             {curso.categoria && <span className="cd-category">{curso.categoria}</span>}
@@ -315,7 +381,7 @@ export default function CursoDetalhe() {
           <h1 className="cd-title">{curso.titulo}</h1>
           {curso.descricao && <p className="cd-desc">{curso.descricao}</p>}
 
-          {/* Enroll CTA */}
+          {}
           {isAprendiz && (
             <div className="cd-cta">
               {matricula ? (
@@ -339,7 +405,7 @@ export default function CursoDetalhe() {
           )}
         </div>
 
-        {/* Info cards */}
+        {}
         <div className="cd-info-grid">
           <div className="cd-info-card">
             <span className="cd-info-icon">👨‍🏫</span>
@@ -374,7 +440,7 @@ export default function CursoDetalhe() {
           </div>
         </div>
 
-        {/* Progress Card */}
+        {}
         {matricula && matricula.status === 'ATIVA' && (
           <div className="cd-progress-card">
             <div className="cd-progress-info">
@@ -397,7 +463,7 @@ export default function CursoDetalhe() {
           </div>
         )}
 
-        {/* ========= Conteúdo do Curso ========= */}
+        {}
         <section className="cd-content-section">
           <div className="cd-content-header">
             <h2 className="cd-content-title">📄 Conteúdo do Curso</h2>
@@ -477,6 +543,15 @@ export default function CursoDetalhe() {
                         </p>
                       );
                     })()}
+                    {c.materialUrl && (
+                      <div className="cd-material-attachment">
+                        <span className="cd-material-icon">📎</span>
+                        <span className="cd-material-label">Material de Apoio:</span>
+                        <a href={c.materialUrl} target="_blank" rel="noopener noreferrer" className="cd-material-link">
+                          Acessar Material Complementar
+                        </a>
+                      </div>
+                    )}
                   </div>
                   {canManageContent && (
                     <div className="cd-content-actions">
@@ -490,7 +565,7 @@ export default function CursoDetalhe() {
           )}
         </section>
 
-        {/* ========= Seção de Alunos Matriculados (Exclusivo para Professor/Admin) ========= */}
+        {}
         {canManageContent && (
           <section className="cd-students-section">
             <h2 className="cd-students-title">👥 Alunos Matriculados ({cursoMatriculas.length})</h2>
@@ -507,9 +582,35 @@ export default function CursoDetalhe() {
                         <p className="cd-student-date">
                           Inscrição: {m.dataInscricao ? new Date(m.dataInscricao + 'T00:00:00').toLocaleDateString('pt-BR') : '—'}
                         </p>
+                        {m.status === 'ATIVA' && (
+                          <div className="cd-student-progress-container">
+                            <div className="cd-student-progress-bar-wrapper">
+                              <div 
+                                className="cd-student-progress-bar" 
+                                style={{ 
+                                  width: `${conteudos.length > 0 ? Math.min(100, Math.round(((alunosProgresso[m.aprendizId]?.completedCount || 0) / conteudos.length) * 100)) : 0}%` 
+                                }} 
+                              />
+                            </div>
+                            <span className="cd-student-progress-text">
+                              Aulas concluidas: {alunosProgresso[m.aprendizId]?.completedCount || 0}/{conteudos.length} ({conteudos.length > 0 ? Math.min(100, Math.round(((alunosProgresso[m.aprendizId]?.completedCount || 0) / conteudos.length) * 100)) : 0}%)
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="cd-student-actions">
+                      {m.status === 'ATIVA' && (
+                        <>
+                          {alunosProgresso[m.aprendizId]?.quizNota !== undefined && alunosProgresso[m.aprendizId]?.quizNota !== null ? (
+                            <span className={`badge ${alunosProgresso[m.aprendizId]?.quizAprovado ? 'badge-success' : 'badge-danger'}`}>
+                              📝 Prova: {alunosProgresso[m.aprendizId]?.quizNota}/10
+                            </span>
+                          ) : (
+                            <span className="badge badge-warning">📝 Prova: Pendente</span>
+                          )}
+                        </>
+                      )}
                       <span className={`badge ${m.status === 'ATIVA' ? 'badge-success' : 'badge-warning'}`}>
                         {m.status === 'ATIVA' ? 'Ativa' : 'Pendente de Aprovação'}
                       </span>
@@ -530,12 +631,12 @@ export default function CursoDetalhe() {
           </section>
         )}
 
-        {/* ========= Seção da Prova / Quiz ========= */}
+        {}
         {hasAccessToContent && (
           <section className="cd-quiz-section">
             <h2 className="cd-quiz-title">📝 Avaliação do Curso</h2>
 
-            {/* ===== EDUCADOR: Criar/Gerenciar Prova ===== */}
+            {}
             {canManageContent && (
               <div className="cd-quiz-builder">
                 {!prova ? (
@@ -598,7 +699,7 @@ export default function CursoDetalhe() {
               </div>
             )}
 
-            {/* ===== ALUNO: Fazer Prova ===== */}
+            {}
             {matricula && matricula.status === 'ATIVA' && !canManageContent && (
               <div className="cd-quiz-student-view">
                 {!prova || questoes.length < 10 ? (
@@ -622,7 +723,7 @@ export default function CursoDetalhe() {
                         : 'É necessário acertar pelo menos 6 questões. Tente novamente!'}
                     </p>
                     {!quizResultado.aprovado && (
-                      <Button variant="primary" onClick={() => { setQuizRespostas({}); setQuizModalOpen(true); }}>🔄 Tentar Novamente</Button>
+                      <Button variant="primary" onClick={handleStartQuiz}>🔄 Tentar Novamente</Button>
                     )}
                   </div>
                 ) : (
@@ -630,7 +731,7 @@ export default function CursoDetalhe() {
                     <span>📝</span>
                     <h3>{prova.titulo}</h3>
                     <p>A avaliação possui <strong>10 questões</strong> de múltipla escolha. Você precisa acertar pelo menos <strong>6</strong> para ser aprovado e desbloquear o certificado.</p>
-                    <Button variant="primary" onClick={() => { setQuizRespostas({}); setQuizModalOpen(true); }}>Iniciar Avaliação</Button>
+                    <Button variant="primary" onClick={handleStartQuiz}>Iniciar Avaliação</Button>
                   </div>
                 )}
               </div>
@@ -638,11 +739,11 @@ export default function CursoDetalhe() {
           </section>
         )}
 
-        {/* ========= Seção de Avaliações e Comentários ========= */}
+        {}
         <section className="cd-reviews-section">
           <h2 className="cd-reviews-title">⭐ Avaliações dos Alunos</h2>
 
-          {/* Form to leave rating */}
+          {}
           {canRate && (
             <form onSubmit={handleRatingSubmit} className="cd-review-form">
               <h3>Deixe sua Avaliação</h3>
@@ -675,7 +776,7 @@ export default function CursoDetalhe() {
             </form>
           )}
 
-          {/* List of reviews */}
+          {}
           {avaliacoes.length === 0 ? (
             <p className="cd-reviews-empty">Nenhuma avaliação deixada para este curso ainda.</p>
           ) : (
@@ -694,7 +795,7 @@ export default function CursoDetalhe() {
           )}
         </section>
 
-        {/* Modal Create/Edit Conteúdo */}
+        {}
         <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editTarget ? '✏️ Editar Conteúdo' : '+ Novo Conteúdo'}>
           <form onSubmit={handleConteudoSubmit} className="crud-form">
             <div className="form-group">
@@ -724,6 +825,14 @@ export default function CursoDetalhe() {
               />
             </div>
             <div className="form-group">
+              <label>Link de Material de Apoio (PDF, Slides, Apostila, etc.)</label>
+              <input
+                value={conteudoForm.materialUrl}
+                onChange={(e) => setConteudoForm({ ...conteudoForm, materialUrl: e.target.value })}
+                placeholder="Ex: https://drive.google.com/file/... ou link externo"
+              />
+            </div>
+            <div className="form-group">
               <label>Ordem</label>
               <input
                 type="number"
@@ -741,7 +850,7 @@ export default function CursoDetalhe() {
           </form>
         </Modal>
 
-        {/* Modal Delete Confirm */}
+        {}
         <Modal isOpen={!!deleteConfirm} onClose={() => setDeleteConfirm(null)} title="🗑️ Confirmar Remoção">
           <div className="delete-confirm">
             <p>Tem certeza que deseja remover o conteúdo <strong>{deleteConfirm?.titulo}</strong>?</p>
@@ -753,7 +862,7 @@ export default function CursoDetalhe() {
           </div>
         </Modal>
 
-        {/* Modal Certificado */}
+        {}
         <Modal isOpen={certificateOpen} onClose={() => setCertificateOpen(false)} title="📜 Certificado de Conclusão">
           <div className="certificate-print-area">
             <div className="certificate-border">
@@ -786,11 +895,17 @@ export default function CursoDetalhe() {
           </div>
           <div className="form-actions" style={{ marginTop: '1.5rem', justifyContent: 'center' }}>
             <Button variant="secondary" onClick={() => setCertificateOpen(false)}>Fechar</Button>
-            <Button variant="primary" onClick={() => window.print()}>🖨️ Imprimir / Salvar PDF</Button>
+            <Button variant="primary" onClick={() => gerarCertificadoPDF({
+              nomeAluno: loggedUser?.nome,
+              nomeCurso: curso?.titulo,
+              nomeEducador: curso?.educadorNome,
+              cargaHoraria: curso?.cargaHoraria,
+              acertos: quizResultado?.acertos,
+            })}>⬇️ Baixar Certificado PDF</Button>
           </div>
         </Modal>
 
-        {/* Modal Questão (Criar/Editar) */}
+        {}
         <Modal isOpen={questaoModalOpen} onClose={() => setQuestaoModalOpen(false)} title={editQuestao ? '✏️ Editar Questão' : '+ Nova Questão'}>
           <form onSubmit={async (e) => {
             e.preventDefault();
@@ -831,7 +946,7 @@ export default function CursoDetalhe() {
           </form>
         </Modal>
 
-        {/* Modal Quiz do Aluno */}
+        {}
         <Modal isOpen={quizModalOpen} onClose={() => setQuizModalOpen(false)} title={`📝 ${prova?.titulo || 'Avaliação'}`}>
           <form onSubmit={async (e) => {
             e.preventDefault();
@@ -845,16 +960,16 @@ export default function CursoDetalhe() {
             } catch { alert('Erro ao submeter avaliação.'); }
             finally { setSubmittingQuiz(false); }
           }} className="cd-quiz-form">
-            {questoes.map((q, idx) => (
+            {shuffledQuestoes.map((q, idx) => (
               <div key={q.id} className="cd-quiz-student-question">
-                <p className="cd-quiz-sq-number">Questão {idx + 1} de {questoes.length}</p>
+                <p className="cd-quiz-sq-number">Questão {idx + 1} de {shuffledQuestoes.length}</p>
                 <p className="cd-quiz-sq-text">{q.enunciado}</p>
                 <div className="cd-quiz-sq-options">
-                  {['A', 'B', 'C', 'D'].map((letter) => (
-                    <label key={letter} className={`cd-quiz-option-label ${quizRespostas[q.id] === letter ? 'selected' : ''}`}>
-                      <input type="radio" name={`q-${q.id}`} value={letter} checked={quizRespostas[q.id] === letter} onChange={() => setQuizRespostas({ ...quizRespostas, [q.id]: letter })} />
-                      <span className="cd-quiz-option-letter">{letter}</span>
-                      <span>{q[`opcao${letter}`]}</span>
+                  {(q.shuffledOptions || []).map((opt) => (
+                    <label key={opt.letter} className={`cd-quiz-option-label ${quizRespostas[q.id] === opt.letter ? 'selected' : ''}`}>
+                      <input type="radio" name={`q-${q.id}`} value={opt.letter} checked={quizRespostas[q.id] === opt.letter} onChange={() => setQuizRespostas({ ...quizRespostas, [q.id]: opt.letter })} />
+                      <span className="cd-quiz-option-letter">{opt.letter}</span>
+                      <span>{opt.text}</span>
                     </label>
                   ))}
                 </div>

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import Modal from '../components/Modal';
 import Button from '../components/Button';
+import Pagination from '../components/Pagination';
 import { getCursos, getCursoById, createCurso, updateCurso, deleteCurso } from '../api/cursosApi';
 import { getUsuarios } from '../api/usuariosApi';
 import { getMatriculas, createMatricula } from '../api/matriculasApi';
@@ -39,6 +40,7 @@ const getLoggedUser = () => {
 };
 
 export default function Cursos() {
+  const location = useLocation();
   const [cursos, setCursos] = useState([]);
   const [educadores, setEducadores] = useState([]);
   const [userMatriculas, setUserMatriculas] = useState([]);
@@ -51,6 +53,11 @@ export default function Cursos() {
   const [search, setSearch] = useState('');
   const [filterNivel, setFilterNivel] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, filterNivel]);
   
   const loggedUser = getLoggedUser();
   const isAdmin = loggedUser?.tipo === 'ADMIN';
@@ -81,6 +88,14 @@ export default function Cursos() {
   };
 
   useEffect(() => { fetchData(); }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const q = params.get('q');
+    if (q !== null) {
+      setSearch(q);
+    }
+  }, [location.search]);
 
   const openCreate = () => {
     setEditTarget(null);
@@ -184,6 +199,11 @@ export default function Cursos() {
     return matchSearch && matchNivel && matchStatus;
   });
 
+  const itemsPerPage = 8;
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
+
   return (
     <div className="page-content">
       <div className="container">
@@ -245,7 +265,7 @@ export default function Cursos() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((c) => (
+                {currentItems.map((c) => (
                   <tr key={c.id}>
                     <td className="td-id">#{c.id}</td>
                     <td className="td-name">
@@ -310,6 +330,12 @@ export default function Cursos() {
               </tbody>
             </table>
             <p className="table-count">{filtered.length} curso(s) encontrado(s)</p>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filtered.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
 

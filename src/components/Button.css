@@ -18,7 +18,7 @@
   cursor: not-allowed;
 }
 
-/* Sizes */
+
 .btn-sm {
   padding: 0.35rem 0.75rem;
   font-size: 0.8rem;
@@ -32,7 +32,7 @@
   font-size: 1rem;
 }
 
-/* Variants */
+
 .btn-primary {
   background: var(--gradient-primary);
   color: #fff;

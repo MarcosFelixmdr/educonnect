@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Modal from '../components/Modal';
 import Button from '../components/Button';
+import Pagination from '../components/Pagination';
 import { getUsuarios, createUsuario, updateUsuario, deleteUsuario } from '../api/usuariosApi';
 import './CrudPage.css';
 
@@ -36,6 +37,11 @@ export default function Usuarios() {
   const [search, setSearch] = useState('');
   const [filterTipo, setFilterTipo] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, filterTipo]);
   const loggedUser = getLoggedUser();
   const isAdmin = loggedUser?.tipo === 'ADMIN';
 
@@ -101,10 +107,15 @@ export default function Usuarios() {
     return matchSearch && matchTipo;
   });
 
+  const itemsPerPage = 8;
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
+
   return (
     <div className="page-content">
       <div className="container">
-        {/* Header */}
+        {}
         <div className="crud-header">
           <div>
             <h1 className="crud-title">👤 Usuários</h1>
@@ -113,7 +124,7 @@ export default function Usuarios() {
           {isAdmin && <Button variant="primary" onClick={openCreate}>+ Novo Usuário</Button>}
         </div>
 
-        {/* Filters */}
+        {}
         <div className="crud-filters">
           <input
             type="text"
@@ -128,10 +139,10 @@ export default function Usuarios() {
           </select>
         </div>
 
-        {/* Error */}
+        {}
         {error && <div className="crud-error">{error}</div>}
 
-        {/* Table */}
+        {}
         {loading ? (
           <div className="crud-loading">
             <div className="spinner" />
@@ -157,7 +168,7 @@ export default function Usuarios() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((u) => (
+                {currentItems.map((u) => (
                   <tr key={u.id}>
                     <td className="td-id">#{u.id}</td>
                     <td className="td-name">{u.nome}</td>
@@ -183,10 +194,16 @@ export default function Usuarios() {
               </tbody>
             </table>
             <p className="table-count">{filtered.length} usuário(s) encontrado(s)</p>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filtered.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
 
-        {/* Modal Create/Edit */}
+        {}
         <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editTarget ? '✏️ Editar Usuário' : '+ Novo Usuário'}>
           <form onSubmit={handleSubmit} className="crud-form">
             <div className="form-group">
@@ -225,7 +242,7 @@ export default function Usuarios() {
           </form>
         </Modal>
 
-        {/* Modal Delete Confirm */}
+        {}
         <Modal isOpen={!!deleteConfirm} onClose={() => setDeleteConfirm(null)} title="🗑️ Confirmar Remoção">
           <div className="delete-confirm">
             <p>Tem certeza que deseja remover o usuário <strong>{deleteConfirm?.nome}</strong>?</p>

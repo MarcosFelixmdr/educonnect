@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell, ResponsiveContainer, Legend } from 'recharts';
 import { getUsuarios } from '../api/usuariosApi';
 import { getCursos } from '../api/cursosApi';
 import { getMatriculas } from '../api/matriculasApi';
@@ -49,6 +50,7 @@ export default function Home() {
   const [userCursos, setUserCursos] = useState([]);
   const [pendingCursosCount, setPendingCursosCount] = useState(0);
   const [pendingMatriculasCount, setPendingMatriculasCount] = useState(0);
+  const [chartData, setChartData] = useState({ userTipos: [], cursoStatus: [], educadorMatriculas: [] });
 
   useEffect(() => {
     const u = localStorage.getItem('user');
@@ -106,6 +108,29 @@ export default function Home() {
         } else if (loggedUser.tipo === 'ADMIN') {
           const pending = cRes.data.filter(c => c.status === 'PENDENTE').length;
           setPendingCursosCount(pending);
+
+          
+          const educadoresCount = uRes.data.filter(u => u.tipo === 'EDUCADOR').length;
+          const aprendizesCount = uRes.data.filter(u => u.tipo === 'APRENDIZ').length;
+          const adminCount = uRes.data.filter(u => u.tipo === 'ADMIN').length;
+
+          const ativoCount = cRes.data.filter(c => c.status === 'ATIVO').length;
+          const inativoCount = cRes.data.filter(c => c.status === 'INATIVO').length;
+          const pendingCCount = cRes.data.filter(c => c.status === 'PENDENTE').length;
+
+          setChartData({
+            userTipos: [
+              { name: 'Educadores', value: educadoresCount },
+              { name: 'Aprendizes', value: aprendizesCount },
+              { name: 'Admins', value: adminCount },
+            ],
+            cursoStatus: [
+              { name: 'Ativos', value: ativoCount },
+              { name: 'Inativos', value: inativoCount },
+              { name: 'Pendentes', value: pendingCCount },
+            ],
+            educadorMatriculas: [],
+          });
         }
       }
     } catch (err) {
@@ -139,7 +164,7 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Quick Stats Grid */}
+            {}
             <div className="dashboard-stats-grid">
               <div className="dash-stat-card">
                 <span className="dash-stat-icon">👥</span>
@@ -164,7 +189,7 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Role specific view */}
+            {}
             {user.tipo === 'APRENDIZ' && (
               <div className="dashboard-role-card">
                 <div className="dash-card-header">
@@ -263,6 +288,35 @@ export default function Home() {
                   </div>
                   <Link to="/cursos" className="btn-dash-primary">Ir para a Fila de Moderação</Link>
                 </div>
+
+                {}
+                <div className="dash-charts-grid">
+                  <div className="dash-chart-card">
+                    <h3 className="dash-chart-title">🍧 Distribuição de Usuários</h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <PieChart>
+                        <Pie data={chartData.userTipos} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} label={({name, value}) => `${name}: ${value}`}>
+                          {chartData.userTipos.map((entry, index) => (
+                            <Cell key={index} fill={['#06b6d4','#2563eb','#8b5cf6'][index % 3]} />
+                          ))}
+                        </Pie>
+                        <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: '8px', color: 'var(--text-primary)' }} />
+                        <Legend wrapperStyle={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="dash-chart-card">
+                    <h3 className="dash-chart-title">📊 Status dos Cursos</h3>
+                    <ResponsiveContainer width="100%" height={200}>
+                      <BarChart data={chartData.cursoStatus} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                        <XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
+                        <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
+                        <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: '8px', color: 'var(--text-primary)' }} />
+                        <Bar dataKey="value" fill="#06b6d4" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -308,7 +362,7 @@ export default function Home() {
         </section>
       )}
 
-      {/* Features */}
+      {}
       <section className="features-section">
         <div className="container">
           <div className="section-header">
@@ -332,7 +386,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ODS Section */}
+      {}
       <section className="ods-section">
         <div className="container">
           <div className="ods-inner">
@@ -365,7 +419,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CTA */}
+      {}
       <section className="cta-section">
         <div className="container">
           <div className="cta-box">

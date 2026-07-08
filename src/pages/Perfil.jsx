@@ -12,7 +12,7 @@ const tipoLabel = {
 export default function Perfil() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  const [form, setForm] = useState({ nome: '', email: '', bio: '', areaAtuacao: '', senha: '', confirmSenha: '' });
+  const [form, setForm] = useState({ nome: '', email: '', bio: '', areaAtuacao: '', senha: '', confirmSenha: '', senhaAtual: '' });
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
@@ -22,7 +22,7 @@ export default function Perfil() {
     if (!stored) { navigate('/login'); return; }
     const u = JSON.parse(stored);
     setUser(u);
-    setForm({ nome: u.nome || '', email: u.email || '', bio: u.bio || '', areaAtuacao: u.areaAtuacao || '', foto: u.foto || '', senha: '', confirmSenha: '' });
+    setForm({ nome: u.nome || '', email: u.email || '', bio: u.bio || '', areaAtuacao: u.areaAtuacao || '', foto: u.foto || '', senha: '', confirmSenha: '', senhaAtual: '' });
   }, [navigate]);
 
   const handleFotoChange = (e) => {
@@ -46,9 +46,23 @@ export default function Perfil() {
     setError('');
     setSuccess('');
 
-    if (form.senha && form.senha !== form.confirmSenha) {
-      setError('As senhas não coincidem.');
-      return;
+    if (form.senha) {
+      if (!form.senhaAtual) {
+        setError('Informe sua senha atual para alterar a senha.');
+        return;
+      }
+      if (form.senhaAtual !== user.senha) {
+        setError('Senha atual incorreta.');
+        return;
+      }
+      if (form.senha !== form.confirmSenha) {
+        setError('A nova senha e a confirmação não coincidem.');
+        return;
+      }
+      if (form.senha.length < 6) {
+        setError('A nova senha deve ter no mínimo 6 caracteres.');
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -68,7 +82,7 @@ export default function Perfil() {
       localStorage.setItem('user', JSON.stringify(updated));
       window.dispatchEvent(new Event('authChange'));
       setUser(updated);
-      setForm(f => ({ ...f, senha: '', confirmSenha: '' }));
+      setForm(f => ({ ...f, senha: '', confirmSenha: '', senhaAtual: '' }));
       setSuccess('Perfil atualizado com sucesso! ✅');
     } catch (err) {
       setError(err.response?.data?.message || 'Erro ao atualizar perfil.');
@@ -86,7 +100,7 @@ export default function Perfil() {
     <div className="perfil-page">
       <div className="perfil-container">
 
-        {/* Sidebar */}
+        {}
         <aside className="perfil-sidebar">
           <div className="perfil-avatar-wrapper">
             {form.foto ? (
@@ -129,7 +143,7 @@ export default function Perfil() {
           </div>
         </aside>
 
-        {/* Form */}
+        {}
         <main className="perfil-main">
           <div className="perfil-header">
             <h1 className="perfil-title">✏️ Editar Perfil</h1>
@@ -184,7 +198,17 @@ export default function Perfil() {
 
             <div className="perfil-form-section">
               <h3>🔒 Alterar Senha</h3>
-              <p className="perfil-section-hint">Deixe em branco para manter a senha atual.</p>
+              <p className="perfil-section-hint">Para alterar sua senha, confirme a senha atual e informe a nova senha.</p>
+              <div className="form-group" style={{ marginBottom: '1rem' }}>
+                <label>Senha Atual *</label>
+                <input
+                  type="password"
+                  value={form.senhaAtual}
+                  onChange={e => setForm({ ...form, senhaAtual: e.target.value })}
+                  placeholder="Confirme sua senha atual"
+                  autoComplete="current-password"
+                />
+              </div>
               <div className="perfil-form-row">
                 <div className="form-group">
                   <label>Nova Senha</label>
@@ -192,12 +216,12 @@ export default function Perfil() {
                     type="password"
                     value={form.senha}
                     onChange={e => setForm({ ...form, senha: e.target.value })}
-                    placeholder="Nova senha"
+                    placeholder="Nova senha (mín. 6 caracteres)"
                     autoComplete="new-password"
                   />
                 </div>
                 <div className="form-group">
-                  <label>Confirmar Senha</label>
+                  <label>Confirmar Nova Senha</label>
                   <input
                     type="password"
                     value={form.confirmSenha}

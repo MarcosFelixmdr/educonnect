@@ -22,9 +22,9 @@ export default function Login() {
 
     try {
       const response = await loginUsuario(login, senha);
-      // Salva os dados do usuário logado no localStorage
+      
       localStorage.setItem('user', JSON.stringify(response.data));
-      // Dispara um evento personalizado para atualizar a navbar imediatamente
+      
       window.dispatchEvent(new Event('authChange'));
       navigate('/');
     } catch (err) {

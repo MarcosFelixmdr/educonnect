@@ -35,7 +35,7 @@ const impactos = [
 export default function Sobre() {
   return (
     <div className="sobre-page">
-      {/* Hero */}
+      {}
       <section className="sobre-hero">
         <div className="sobre-hero-orb sobre-orb-1" />
         <div className="sobre-hero-orb sobre-orb-2" />
@@ -53,7 +53,7 @@ export default function Sobre() {
         </div>
       </section>
 
-      {/* Problema */}
+      {}
       <section className="sobre-section">
         <div className="container">
           <div className="sobre-section-header">
@@ -76,7 +76,7 @@ export default function Sobre() {
         </div>
       </section>
 
-      {/* ODS 4 */}
+      {}
       <section className="sobre-section sobre-section-alt">
         <div className="container">
           <div className="sobre-ods-header">
@@ -110,7 +110,7 @@ export default function Sobre() {
         </div>
       </section>
 
-      {/* Público-Alvo */}
+      {}
       <section className="sobre-section">
         <div className="container">
           <div className="sobre-section-header">
@@ -150,7 +150,7 @@ export default function Sobre() {
         </div>
       </section>
 
-      {/* Impacto Esperado */}
+      {}
       <section className="sobre-section sobre-section-alt">
         <div className="container">
           <div className="sobre-section-header">
@@ -173,7 +173,7 @@ export default function Sobre() {
         </div>
       </section>
 
-      {/* Tecnologias */}
+      {}
       <section className="sobre-section">
         <div className="container">
           <div className="sobre-section-header">

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Modal from '../components/Modal';
 import Button from '../components/Button';
+import Pagination from '../components/Pagination';
 import { getMatriculas, createMatricula, updateMatricula, deleteMatricula } from '../api/matriculasApi';
 import { getUsuarios } from '../api/usuariosApi';
 import { getCursos } from '../api/cursosApi';
@@ -38,6 +39,11 @@ export default function Matriculas() {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, filterStatus]);
   const isAdmin = getIsAdmin();
 
   const fetchData = async () => {
@@ -108,6 +114,11 @@ export default function Matriculas() {
     return matchSearch && matchStatus;
   });
 
+  const itemsPerPage = 8;
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
+
   const canCreate = aprendizes.length > 0 && cursos.length > 0;
 
   return (
@@ -169,7 +180,7 @@ export default function Matriculas() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((m) => (
+                {currentItems.map((m) => (
                   <tr key={m.id}>
                     <td className="td-id">#{m.id}</td>
                     <td className="td-name">{m.aprendizNome}</td>
@@ -195,6 +206,12 @@ export default function Matriculas() {
               </tbody>
             </table>
             <p className="table-count">{filtered.length} matrícula(s) encontrada(s)</p>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filtered.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
 

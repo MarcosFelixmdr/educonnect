@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { updateUsuario } from '../api/usuariosApi';
+import { updateUsuario, getConquistasByUsuario, uploadArquivo, getUsuarioById } from '../api/usuariosApi';
+import { BASE_URL } from '../api/axios';
 import './Perfil.css';
 
 const tipoLabel = {
@@ -9,13 +10,24 @@ const tipoLabel = {
   APRENDIZ: { label: '👨‍🎓 Aprendiz', cls: 'badge-teal' },
 };
 
+const calcNivel = (xp) => {
+  if (xp < 100) return { nivel: 1, titulo: 'Iniciante', proxXp: 100 };
+  if (xp < 250) return { nivel: 2, titulo: 'Explorador', proxXp: 250 };
+  if (xp < 500) return { nivel: 3, titulo: 'Estudante', proxXp: 500 };
+  if (xp < 1000) return { nivel: 4, titulo: 'Dedicado', proxXp: 1000 };
+  if (xp < 2000) return { nivel: 5, titulo: 'Especialista', proxXp: 2000 };
+  return { nivel: 6, titulo: 'Mestre', proxXp: xp };
+};
+
 export default function Perfil() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  const [form, setForm] = useState({ nome: '', email: '', bio: '', areaAtuacao: '', senha: '', confirmSenha: '', senhaAtual: '' });
+  const [form, setForm] = useState({ nome: '', email: '', bio: '', areaAtuacao: '', foto: '', senha: '', confirmSenha: '', senhaAtual: '' });
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+  const [conquistas, setConquistas] = useState([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   useEffect(() => {
     const stored = localStorage.getItem('user');
@@ -23,22 +35,75 @@ export default function Perfil() {
     const u = JSON.parse(stored);
     setUser(u);
     setForm({ nome: u.nome || '', email: u.email || '', bio: u.bio || '', areaAtuacao: u.areaAtuacao || '', foto: u.foto || '', senha: '', confirmSenha: '', senhaAtual: '' });
+
+    if (u.id) {
+      getUsuarioById(u.id)
+        .then(res => {
+          const freshUser = { ...u, ...res.data };
+          localStorage.setItem('user', JSON.stringify(freshUser));
+          setUser(freshUser);
+          setForm({
+            nome: freshUser.nome || '',
+            email: freshUser.email || '',
+            bio: freshUser.bio || '',
+            areaAtuacao: freshUser.areaAtuacao || '',
+            foto: freshUser.foto || '',
+            senha: '',
+            confirmSenha: '',
+            senhaAtual: ''
+          });
+        })
+        .catch(() => {});
+    }
+
+    if (u.id && u.tipo === 'APRENDIZ') {
+      getConquistasByUsuario(u.id)
+        .then(res => setConquistas(res.data || []))
+        .catch(() => setConquistas([]));
+    }
   }, [navigate]);
 
-  const handleFotoChange = (e) => {
+  useEffect(() => {
+    const handleAuthChange = () => {
+      const stored = localStorage.getItem('user');
+      if (stored) {
+        try {
+          const u = JSON.parse(stored);
+          setUser(u);
+          if (u.id && u.tipo === 'APRENDIZ') {
+            getConquistasByUsuario(u.id)
+              .then(res => setConquistas(res.data || []))
+              .catch(() => {});
+          }
+        } catch {}
+      }
+    };
+    window.addEventListener('authChange', handleAuthChange);
+    return () => window.removeEventListener('authChange', handleAuthChange);
+  }, []);
+
+
+
+  const handleFotoChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      setError('A imagem deve ter no máximo 2MB.');
+    if (file.size > 5 * 1024 * 1024) {
+      setError('A imagem deve ter no máximo 5MB.');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setForm((prev) => ({ ...prev, foto: reader.result }));
-    };
-    reader.readAsDataURL(file);
+    try {
+      setUploadingPhoto(true);
+      setError('');
+      const res = await uploadArquivo(file);
+      const url = `${BASE_URL}${res.data.url}`;
+      setForm((prev) => ({ ...prev, foto: url }));
+    } catch {
+      setError('Erro ao fazer upload da foto. Tente novamente.');
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -96,6 +161,10 @@ export default function Perfil() {
   const info = tipoLabel[user.tipo] || { label: user.tipo, cls: 'badge-muted' };
   const initials = (user.nome || '?').split(' ').map(p => p[0]).slice(0, 2).join('').toUpperCase();
 
+  const xp = user.xp || 0;
+  const nivelInfo = calcNivel(xp);
+  const xpPct = nivelInfo.nivel >= 6 ? 100 : Math.min(100, Math.round((xp / nivelInfo.proxXp) * 100));
+
   return (
     <div className="perfil-page">
       <div className="perfil-container">
@@ -106,12 +175,12 @@ export default function Perfil() {
             {form.foto ? (
               <img src={form.foto} alt={user.nome} className="perfil-avatar-img" />
             ) : (
-              <div className="perfil-avatar-placeholder">{initials}</div>
+              <div className="perfil-avatar-placeholder">{uploadingPhoto ? '⏳' : initials}</div>
             )}
-            <label htmlFor="foto-upload" className="perfil-photo-label">
-              📷 Alterar Foto
+            <label htmlFor="foto-upload" className={`perfil-photo-label ${uploadingPhoto ? 'uploading' : ''}`}>
+              {uploadingPhoto ? 'Enviando...' : '📷 Alterar Foto'}
             </label>
-            {form.foto && (
+            {form.foto && !uploadingPhoto && (
               <button
                 type="button"
                 className="perfil-photo-remove"
@@ -125,6 +194,7 @@ export default function Perfil() {
               type="file"
               accept="image/*"
               onChange={handleFotoChange}
+              disabled={uploadingPhoto}
               style={{ display: 'none' }}
             />
           </div>
@@ -141,6 +211,22 @@ export default function Perfil() {
             <span className="perfil-field-icon">✉️</span>
             <span>{user.email}</span>
           </div>
+
+          {}
+          {user.tipo === 'APRENDIZ' && (
+            <div className="perfil-xp-section">
+              <div className="perfil-xp-header">
+                <span className="perfil-xp-nivel">Nível {nivelInfo.nivel} — {nivelInfo.titulo}</span>
+                <span className="perfil-xp-value">⚡ {xp} XP</span>
+              </div>
+              <div className="perfil-xp-bar-wrapper" title={`${xp} / ${nivelInfo.proxXp} XP`}>
+                <div className="perfil-xp-bar" style={{ width: `${xpPct}%` }} />
+              </div>
+              <span className="perfil-xp-desc">
+                {nivelInfo.nivel < 6 ? `${nivelInfo.proxXp - xp} XP para o próximo nível` : 'Nível máximo atingido! 🏆'}
+              </span>
+            </div>
+          )}
         </aside>
 
         {}
@@ -242,6 +328,33 @@ export default function Perfil() {
               </button>
             </div>
           </form>
+
+          {}
+          {user.tipo === 'APRENDIZ' && (
+            <div className="perfil-conquistas-section">
+              <h3 className="perfil-conquistas-title">🏅 Conquistas</h3>
+              {conquistas.length === 0 ? (
+                <p className="perfil-conquistas-empty">
+                  Você ainda não possui conquistas. Complete cursos, aulas e avaliações para ganhar!
+                </p>
+              ) : (
+                <div className="perfil-conquistas-grid">
+                  {conquistas.map((c) => (
+                    <div key={c.id} className="perfil-conquista-card">
+                      <span className="perfil-conquista-icon">{c.icone}</span>
+                      <div className="perfil-conquista-info">
+                        <strong className="perfil-conquista-titulo">{c.titulo}</strong>
+                        <p className="perfil-conquista-desc">{c.descricao}</p>
+                        <span className="perfil-conquista-date">
+                          {new Date(c.dataConquista).toLocaleDateString('pt-BR')}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </main>
 
       </div>

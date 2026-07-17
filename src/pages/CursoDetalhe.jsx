@@ -9,7 +9,9 @@ import { getProvaByCurso, createProva, getQuestoesByProva, createQuestao, update
 import Modal from '../components/Modal';
 import Button from '../components/Button';
 import { gerarCertificadoPDF } from '../utils/certificadoUtils';
+import { verificarNovasConquistas } from '../components/ConquistaToast';
 import './CursoDetalhe.css';
+
 
 const nivelLabels = {
   INICIANTE:     { label: '🟢 Iniciante',     cls: 'badge-teal' },
@@ -212,10 +214,14 @@ export default function CursoDetalhe() {
       setProgresso((prev) =>
         isChecked ? [...prev, conteudoId] : prev.filter((cid) => cid !== conteudoId)
       );
+      if (isChecked) {
+        verificarNovasConquistas(loggedUser.id);
+      }
     } catch {
       alert('Erro ao atualizar progresso.');
     }
   };
+
 
   const handleRatingSubmit = async (e) => {
     e.preventDefault();
@@ -451,7 +457,18 @@ export default function CursoDetalhe() {
               <div className="cd-progress-bar" style={{ width: `${progressPercent}%` }} />
             </div>
             {progressPercent === 100 && quizAprovado && (
-              <button className="cd-certificate-btn" onClick={() => setCertificateOpen(true)}>
+              <button className="cd-certificate-btn" onClick={async () => {
+                if (matricula && matricula.status === 'ATIVA') {
+                  try {
+                    const res = await updateMatricula(matricula.id, { ...matricula, status: 'CONCLUIDA' });
+                    setMatricula(res.data);
+                    const updated = { ...JSON.parse(localStorage.getItem('user') || '{}'), xp: (JSON.parse(localStorage.getItem('user') || '{}').xp || 0) };
+                    localStorage.setItem('user', JSON.stringify(updated));
+                    verificarNovasConquistas(loggedUser.id);
+                  } catch { }
+                }
+                setCertificateOpen(true);
+              }}>
                 🎓 Emitir Certificado de Conclusão
               </button>
             )}
@@ -568,7 +585,36 @@ export default function CursoDetalhe() {
         {}
         {canManageContent && (
           <section className="cd-students-section">
-            <h2 className="cd-students-title">👥 Alunos Matriculados ({cursoMatriculas.length})</h2>
+            <div className="cd-students-header">
+              <h2 className="cd-students-title">👥 Alunos Matriculados ({cursoMatriculas.length})</h2>
+              {cursoMatriculas.length > 0 && (
+                <Button variant="secondary" size="sm" onClick={() => {
+                  const rows = [['Aluno', 'Status', 'Aulas Concluídas', 'Total Aulas', 'Progresso (%)', 'Nota Prova', 'Prova Aprovada', 'Data Inscrição']];
+                  cursoMatriculas.forEach(m => {
+                    const p = alunosProgresso[m.aprendizId];
+                    const pct = conteudos.length > 0 ? Math.round(((p?.completedCount || 0) / conteudos.length) * 100) : 0;
+                    rows.push([
+                      m.aprendizNome,
+                      m.status,
+                      p?.completedCount ?? 0,
+                      conteudos.length,
+                      pct,
+                      p?.quizNota ?? 'N/A',
+                      p?.quizAprovado ? 'Sim' : 'Não',
+                      m.dataInscricao ? new Date(m.dataInscricao + 'T00:00:00').toLocaleDateString('pt-BR') : '—',
+                    ]);
+                  });
+                  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+                  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.href = url;
+                  link.download = `Relatorio_${curso.titulo.replace(/\s+/g, '_')}.csv`;
+                  link.click();
+                  URL.revokeObjectURL(url);
+                }}>📊 Exportar CSV</Button>
+              )}
+            </div>
             {cursoMatriculas.length === 0 ? (
               <p className="cd-students-empty">Nenhum aluno matriculado neste curso ainda.</p>
             ) : (
@@ -901,7 +947,8 @@ export default function CursoDetalhe() {
               nomeEducador: curso?.educadorNome,
               cargaHoraria: curso?.cargaHoraria,
               acertos: quizResultado?.acertos,
-            })}>⬇️ Baixar Certificado PDF</Button>
+              certificadoHash: matricula?.certificadoHash,
+            })}>⬇️ Baixar Certificado PDF (com QR)</Button>
           </div>
         </Modal>
 
@@ -957,6 +1004,7 @@ export default function CursoDetalhe() {
               setQuizResultado(res.data);
               setQuizAprovado(res.data.aprovado);
               setQuizModalOpen(false);
+              verificarNovasConquistas(loggedUser.id);
             } catch { alert('Erro ao submeter avaliação.'); }
             finally { setSubmittingQuiz(false); }
           }} className="cd-quiz-form">

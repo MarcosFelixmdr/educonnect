@@ -1,0 +1,314 @@
+.access-widget-container {
+  position: fixed;
+  bottom: 80px;
+  right: 20px;
+  z-index: 9999;
+  font-family: inherit;
+}
+
+.access-trigger-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 1.6rem;
+  cursor: pointer;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.access-trigger-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.1);
+  box-shadow: 0 8px 32px 0 rgba(30, 144, 255, 0.4);
+}
+
+.access-trigger-btn.active {
+  background: #1e90ff;
+  border-color: #1e90ff;
+}
+
+.access-panel {
+  position: absolute;
+  bottom: 60px;
+  right: 0;
+  width: 280px;
+  background: rgba(10, 20, 40, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  padding: 1.2rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  color: #fff;
+  animation: accessFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes accessFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.access-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.2rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 0.5rem;
+}
+
+.access-panel-header h4 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.access-close-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 1.5rem;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.access-close-btn:hover {
+  color: #ff4757;
+}
+
+.access-option-group {
+  margin-bottom: 1.2rem;
+}
+
+.access-option-group label {
+  display: block;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.8);
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.access-btn-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.access-btn-row button {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  padding: 0.5rem 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.access-btn-row button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.access-btn-row button.active {
+  background: #1e90ff;
+  border-color: #1e90ff;
+  color: #fff;
+}
+
+.toggle-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.toggle-group label {
+  margin-bottom: 0;
+}
+
+.access-toggle-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  padding: 0.4rem 0.8rem;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.access-toggle-btn.active {
+  background: #2ed573;
+  border-color: #2ed573;
+  color: #fff;
+}
+
+.access-reset-btn {
+  width: 100%;
+  background: rgba(255, 71, 87, 0.1);
+  border: 1px solid rgba(255, 71, 87, 0.3);
+  color: #ff4757;
+  padding: 0.6rem 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  margin-top: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+.access-reset-btn:hover {
+  background: rgba(255, 71, 87, 0.2);
+  border-color: #ff4757;
+}
+
+/* Global Accessibility Overrides */
+
+/* --- Font Sizes --- */
+.font-size-large {
+  font-size: 110% !important;
+}
+.font-size-large p, .font-size-large span, .font-size-large a, .font-size-large li, .font-size-large input, .font-size-large textarea, .font-size-large select {
+  font-size: 1.1rem !important;
+}
+.font-size-large h1 { font-size: 2.8rem !important; }
+.font-size-large h2 { font-size: 2.2rem !important; }
+.font-size-large h3 { font-size: 1.6rem !important; }
+
+.font-size-xlarge {
+  font-size: 120% !important;
+}
+.font-size-xlarge p, .font-size-xlarge span, .font-size-xlarge a, .font-size-xlarge li, .font-size-xlarge input, .font-size-xlarge textarea, .font-size-xlarge select {
+  font-size: 1.25rem !important;
+}
+.font-size-xlarge h1 { font-size: 3.2rem !important; }
+.font-size-xlarge h2 { font-size: 2.5rem !important; }
+.font-size-xlarge h3 { font-size: 1.9rem !important; }
+
+/* --- Dyslexia Font Support --- */
+.access-dyslexic,
+.access-dyslexic *,
+.access-dyslexic p,
+.access-dyslexic h1,
+.access-dyslexic h2,
+.access-dyslexic h3,
+.access-dyslexic h4,
+.access-dyslexic h5,
+.access-dyslexic h6,
+.access-dyslexic span,
+.access-dyslexic a,
+.access-dyslexic li,
+.access-dyslexic input,
+.access-dyslexic select,
+.access-dyslexic textarea,
+.access-dyslexic button {
+  font-family: 'Comic Sans MS', 'Courier New', sans-serif !important;
+  letter-spacing: 0.15ch !important;
+  word-spacing: 0.3ch !important;
+  line-height: 1.6 !important;
+}
+
+/* --- High Contrast Theme Overrides --- */
+.access-high-contrast {
+  filter: contrast(1.3) saturate(1.1) !important;
+}
+
+.access-high-contrast body {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+
+.access-high-contrast .navbar,
+.access-high-contrast header,
+.access-high-contrast footer,
+.access-high-contrast .glass-card,
+.access-high-contrast .cd-hero-wrapper,
+.access-high-contrast .cd-sidebar-card,
+.access-high-contrast .cd-main-card,
+.access-high-contrast .card,
+.access-high-contrast .dash-stat-card,
+.access-high-contrast .dashboard-role-card,
+.access-high-contrast .dash-admin-alert-box,
+.access-high-contrast .modal-content {
+  background: #111111 !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: none !important;
+}
+
+.access-high-contrast button,
+.access-high-contrast .btn,
+.access-high-contrast a.btn,
+.access-high-contrast .access-toggle-btn,
+.access-high-contrast .access-trigger-btn {
+  background: #000000 !important;
+  color: #ffff00 !important; /* Yellow text for high-visibility */
+  border: 2px solid #ffff00 !important;
+  font-weight: bold !important;
+  text-decoration: underline !important;
+}
+
+.access-high-contrast button:hover,
+.access-high-contrast .btn:hover,
+.access-high-contrast .access-toggle-btn.active,
+.access-high-contrast .access-trigger-btn.active {
+  background: #ffff00 !important;
+  color: #000000 !important;
+  border-color: #ffff00 !important;
+}
+
+.access-high-contrast a {
+  color: #00ffff !important; /* Cyan links */
+  text-decoration: underline !important;
+  font-weight: bold !important;
+}
+
+.access-high-contrast input,
+.access-high-contrast select,
+.access-high-contrast textarea {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+.access-high-contrast input:focus,
+.access-high-contrast select:focus,
+.access-high-contrast textarea:focus {
+  border-color: #ffff00 !important;
+}
+
+.access-high-contrast .badge {
+  background: #222 !important;
+  border: 1px solid #fff !important;
+  color: #fff !important;
+}
+
+.access-high-contrast .badge-success {
+  background: #006400 !important;
+  color: #fff !important;
+}
+
+.access-high-contrast .badge-warning {
+  background: #8b8000 !important;
+  color: #fff !important;
+}
+
+.access-high-contrast .badge-danger {
+  background: #8b0000 !important;
+  color: #fff !important;
+}

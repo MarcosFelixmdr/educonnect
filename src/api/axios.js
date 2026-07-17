@@ -7,4 +7,7 @@ const api = axios.create({
   },
 });
 
+export const BASE_URL = 'http://localhost:8080';
+
 export default api;
+

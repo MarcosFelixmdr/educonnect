@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 
-export function gerarCertificadoPDF({ nomeAluno, nomeCurso, nomeEducador, cargaHoraria, acertos }) {
+export async function gerarCertificadoPDF({ nomeAluno, nomeCurso, nomeEducador, cargaHoraria, acertos, certificadoHash }) {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
@@ -68,15 +68,50 @@ export function gerarCertificadoPDF({ nomeAluno, nomeCurso, nomeEducador, cargaH
   const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
   doc.setFontSize(11);
   doc.setTextColor(120, 140, 170);
-  doc.text(`Emitido em ${hoje}`, W / 2, H - 25, { align: 'center' });
+  doc.text(`Emitido em ${hoje}`, W / 2, H - 28, { align: 'center' });
+
+  const qrSize = 28;
+  const qrX = W - qrSize - 18;
+  const qrY = H - qrSize - 18;
+
+  if (certificadoHash) {
+    const validationUrl = `${window.location.origin}/validar-certificado/${certificadoHash}`;
+    const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(validationUrl)}&color=06b6d4&bgcolor=0a0e1e`;
+
+    try {
+      const response = await fetch(qrApiUrl);
+      const blob = await response.blob();
+      const imgData = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+
+      doc.addImage(imgData, 'PNG', qrX, qrY, qrSize, qrSize);
+
+      doc.setFontSize(7);
+      doc.setTextColor(100, 120, 150);
+      doc.text('Escaneie para', qrX + qrSize / 2, qrY - 5, { align: 'center' });
+      doc.text('validar autenticidade', qrX + qrSize / 2, qrY - 2, { align: 'center' });
+
+      doc.setFontSize(7);
+      doc.setTextColor(80, 100, 130);
+      const shortHash = certificadoHash.substring(0, 18) + '...';
+      doc.text(`Hash: ${shortHash}`, W / 2, H - 23, { align: 'center' });
+    } catch {
+      doc.setFontSize(7);
+      doc.setTextColor(100, 120, 150);
+      doc.text(`Código: ${certificadoHash}`, W / 2, H - 23, { align: 'center' });
+    }
+  }
 
   doc.setDrawColor(100, 120, 150);
   doc.setLineWidth(0.4);
-  const sigX = W / 2;
+  const sigX = certificadoHash ? W / 2 - 20 : W / 2;
   doc.line(sigX - 40, H - 20, sigX + 40, H - 20);
   doc.setFontSize(10);
   doc.setTextColor(120, 140, 170);
-  doc.text('EduConnect Board  •  Validação Digital Simulada', W / 2, H - 16, { align: 'center' });
+  doc.text('EduConnect Board  •  Validação Digital Auditável', sigX, H - 16, { align: 'center' });
 
   const fileName = `Certificado_${(nomeAluno || 'aluno').replace(/\s+/g, '_')}_${(nomeCurso || 'curso').replace(/\s+/g, '_')}.pdf`;
   doc.save(fileName);
